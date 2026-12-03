@@ -330,6 +330,7 @@ export default async function ProductDetailPage({ params }: Props) {
  images: (product.images ?? []).map((im: { url: string }) => im.url).filter(Boolean),
  brandName: (product as { brand?: { name?: string } | null }).brand?.name ?? null,
  categoryName: (product as { category?: { name?: string } | null }).category?.name ?? null,
+ specRows,
  price: minPrice,
  availability:
  activeVariants.some((v: { stock_quantity?: number | null }) => Number(v.stock_quantity ?? 0) > 0)
@@ -361,7 +362,7 @@ export default async function ProductDetailPage({ params }: Props) {
  </>
  }
  childrenSpecs={
- specRows.length > 0 ? <ProductSpecs rows={specRows} compact /> : null
+ specRows.length > 0 ? <ProductSpecs rows={specRows} /> : null
  }
  childrenAfterBuy={
  <>

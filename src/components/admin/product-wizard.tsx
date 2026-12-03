@@ -55,6 +55,7 @@ type VRow = {
  size: string;
  color_name: string;
  sku: string;
+ weight: string;
  price: string;
  original_price: string;
  stock: string;
@@ -94,11 +95,18 @@ function emptyVariant(seed?: { price?: string; original?: string }): VRow {
  size: "",
  color_name: "",
  sku: "",
+ weight: "",
  price: seed?.price ?? "",
  original_price: seed?.original ?? "",
  stock: "0",
  image_url: "",
  };
+}
+
+function weightInputValue(raw: unknown): string {
+ const n = Number(raw);
+ if (!Number.isFinite(n) || n <= 0) return "";
+ return String(n);
 }
 
 function suggestSlug(name: string): string {
@@ -304,6 +312,7 @@ export function ProductWizard({ productId: initialId = null }: ProductWizardProp
  size: String(v.size ?? ""),
  color_name: String(v.color_name ?? ""),
  sku: String(v.sku ?? ""),
+ weight: weightInputValue(v.weight_grams),
  price: sale !== "" ? String(sale) : "",
  original_price: main > 0 ? String(main) : String(v.original_price ?? v.price ?? ""),
  stock: String(v.stock_quantity ?? v.stock ?? "0"),
@@ -335,6 +344,7 @@ export function ProductWizard({ productId: initialId = null }: ProductWizardProp
  size: "",
  color_name: "",
  sku: String(vars[0].sku ?? ""),
+ weight: weightInputValue(vars[0].weight_grams),
  price: "",
  original_price: String(
  op && op > pr ? op : vars[0].price ?? "",
@@ -626,6 +636,10 @@ export function ProductWizard({ productId: initialId = null }: ProductWizardProp
  color_name: v.color_name || null,
  color_hex: hx,
  sku: v.sku || null,
+ weight_grams: (() => {
+ const n = parseLocaleNumber(v.weight);
+ return n != null && n > 0 ? n : null;
+ })(),
  price: sell > 0 ? sell : main,
  original_price: main > sell ? main : sell > 0 ? sell : main,
  stock_quantity: Number(parseLocaleNumber(v.stock) ?? 0) || 0,
@@ -1549,6 +1563,20 @@ export function ProductWizard({ productId: initialId = null }: ProductWizardProp
  </div>
  </details>
  </div>
+ <input
+ placeholder="وزن (گرم)"
+ aria-label="وزن (گرم)"
+ title="وزن (گرم)"
+ inputMode="decimal"
+ className="border-input bg-background rounded-lg border px-2 py-1.5 text-sm"
+ value={v.weight}
+ onChange={(e) => {
+ const val = e.target.value;
+ setVariants((rows) =>
+ rows.map((r, i) => (i === idx ? { ...r, weight: val } : r)),
+ );
+ }}
+ />
  <input
  placeholder="SKU"
  className="border-input bg-background rounded-lg border px-2 py-1.5 text-sm"
