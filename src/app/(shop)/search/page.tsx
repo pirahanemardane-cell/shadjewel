@@ -178,13 +178,13 @@ export default async function SearchResultsPage({ searchParams }: Props) {
  href={`/محصولات/${p.slug}`}
  className="border-border group overflow-hidden rounded-2xl border transition hover:shadow-sm"
  >
- <div className="bg-muted relative aspect-[3/4] overflow-hidden">
+ <div className="product-card-media bg-muted relative aspect-square w-full overflow-hidden">
  {img ? (
  <Image
  src={img}
  alt={p.name}
  fill
- className="object-cover transition group-hover:scale-[1.02]"
+ className="object-contain object-center transition group-hover:scale-[1.02]"
  sizes="(max-width:768px) 50vw, 25vw"
  />
  ) : (

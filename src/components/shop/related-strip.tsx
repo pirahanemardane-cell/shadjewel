@@ -27,7 +27,7 @@ export function RelatedStrip({
  href={it.href}
  className="border-border group overflow-hidden rounded-2xl border transition hover:shadow-sm"
  >
- <div className="bg-muted relative aspect-[3/4] overflow-hidden">
+ <div className="product-card-media bg-muted relative aspect-square w-full overflow-hidden">
  {it.image ? (
  <Image
  src={it.image}
@@ -35,7 +35,7 @@ export function RelatedStrip({
  fill
  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
  quality={75}
- className="object-cover transition group-hover:scale-[1.02]"
+ className="object-contain object-center transition group-hover:scale-[1.02]"
  />
  ) : (
  <div className="text-muted-foreground flex h-full items-center justify-center text-xs">

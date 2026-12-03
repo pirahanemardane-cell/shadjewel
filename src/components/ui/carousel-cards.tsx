@@ -104,12 +104,12 @@ export function CarouselCards({
  href={item.href}
  className="group block h-full overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
  >
- <div className="relative aspect-[3/4] overflow-hidden bg-muted">
+ <div className="product-card-media relative aspect-square w-full overflow-hidden bg-muted">
  <Image
  src={item.imageUrl || "/og-image.webp"}
  alt={item.imageAlt || item.title}
  fill
- className="object-contain transition-transform duration-300 group-hover:scale-105"
+ className="object-contain object-center transition-transform duration-300 group-hover:scale-105"
  sizes="(max-width: 640px) 75vw, (max-width: 1024px) 33vw, 25vw"
  />
  {item.badge && (
