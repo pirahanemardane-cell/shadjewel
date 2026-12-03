@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { privatePageMetadata } from "@/lib/seo/indexing";
+
+export const metadata: Metadata = privatePageMetadata;
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;

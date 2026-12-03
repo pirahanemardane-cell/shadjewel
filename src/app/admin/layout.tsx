@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { privatePageMetadata } from "@/lib/seo/indexing";
+
+export const metadata: Metadata = privatePageMetadata;
 
 export default async function AdminLayout({
  children,

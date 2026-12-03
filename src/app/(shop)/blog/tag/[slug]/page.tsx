@@ -1,5 +1,6 @@
 import { BlogTaxonomyRealtimeRefresh } from "@/components/shop/blog-taxonomy-realtime-refresh";
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/seo/indexing";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -7,11 +8,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  const { slug } = await params;
  return {
  title: `برچسب مقاله: ${slug}`,
- robots: {
- index: false,
- follow: false,
- googleBot: { index: false, follow: false },
- },
+ robots: privateRobots(),
  };
 }
 

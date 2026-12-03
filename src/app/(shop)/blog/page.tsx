@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { listPublishedPostsAction } from "@/app/(shop)/actions/blog-public";
 import { LiveBlogList } from "@/components/shop/live-blog-list";
 import { metadataFromSeoPage } from "@/lib/seo/page-settings";
+import { absolutePublicUrl } from "@/lib/seo/indexing";
+import { STOREFRONT_PATHS } from "@/lib/seo/storefront-paths";
 
 export const revalidate = 60;
 
@@ -9,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
  return metadataFromSeoPage("blog_plp", {
  title: "بلاگ",
  description: "مقالات فروشگاه اکسسوری شاد",
+ canonical: absolutePublicUrl(STOREFRONT_PATHS.blog),
  });
 }
 

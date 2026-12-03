@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { PRIVATE_PATH_PREFIXES } from "@/lib/seo/crawl-policy";
 import { isSiteIndexable, SITE_URL } from "@/lib/seo/indexing";
-import { STOREFRONT_PATHS } from "@/lib/seo/storefront-paths";
 
 /**
- * تا وقتی NEXT_PUBLIC_ALLOW_INDEX=true نباشد کل سایت disallow است.
+ * Closed until NEXT_PUBLIC_ALLOW_INDEX=true.
+ * When open: allow the storefront, disallow private routes, advertise the sitemap.
  */
 export default function robots(): MetadataRoute.Robots {
   if (!isSiteIndexable()) {
@@ -18,17 +19,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/admin",
-          "/admin/",
-          STOREFRONT_PATHS.dashboard,
-          `${STOREFRONT_PATHS.dashboard}/`,
-          STOREFRONT_PATHS.checkout,
-          `${STOREFRONT_PATHS.checkout}/`,
-          "/api/",
-          STOREFRONT_PATHS.login,
-          STOREFRONT_PATHS.register,
-        ],
+        disallow: [...PRIVATE_PATH_PREFIXES],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

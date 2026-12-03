@@ -7,6 +7,8 @@ import {
   englishPathToPersian,
   persianPathToEnglish,
 } from "@/lib/seo/storefront-paths";
+import { isPrivateStorefrontPath } from "@/lib/seo/crawl-policy";
+import { isSiteIndexable } from "@/lib/seo/indexing";
 
 const RESERVED = new Set([
   "",
@@ -98,6 +100,13 @@ function isReservedPath(pathname: string): boolean {
   return RESERVED.has(seg) || RESERVED.has(seg.toLowerCase());
 }
 
+function applyCrawlHeaders(res: NextResponse, pathname: string): NextResponse {
+  if (!isSiteIndexable() || isPrivateStorefrontPath(pathname)) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noimageindex");
+  }
+  return res;
+}
+
 async function sessionRewrite(request: NextRequest, pathname: string) {
   const rid = requestIdFrom(request);
   const url = request.nextUrl.clone();
@@ -105,7 +114,10 @@ async function sessionRewrite(request: NextRequest, pathname: string) {
   const sessionRes = await updateSession(request);
   const rewrite = NextResponse.rewrite(url);
   sessionRes.cookies.getAll().forEach((c) => rewrite.cookies.set(c.name, c.value));
-  return applySecurityHeaders(rewrite, rid);
+  return applyCrawlHeaders(
+    applySecurityHeaders(rewrite, rid),
+    request.nextUrl.pathname,
+  );
 }
 
 async function supabaseExists(
@@ -182,9 +194,12 @@ export async function proxy(request: NextRequest) {
       secFetchSite: request.headers.get("sec-fetch-site"),
     });
     if (!csrf.ok) {
-      return NextResponse.json(
-        { ok: false, error: "csrf_rejected", reason: csrf.reason },
-        { status: 403 },
+      return applyCrawlHeaders(
+        NextResponse.json(
+          { ok: false, error: "csrf_rejected", reason: csrf.reason },
+          { status: 403 },
+        ),
+        pathname,
       );
     }
   }
@@ -198,19 +213,22 @@ export async function proxy(request: NextRequest) {
     if (hit) {
       const url = request.nextUrl.clone();
       url.pathname = hit.to;
-      return NextResponse.redirect(url, hit.code as 301 | 302 | 307 | 308);
+      return applyCrawlHeaders(
+        NextResponse.redirect(url, hit.code as 301 | 302 | 307 | 308),
+        pathname,
+      );
     }
   } catch {
     /* ignore lookup errors */
   }
   }
 
-  // English storefront → Persian public URL (cheap 301; site not indexed yet)
+  // English storefront → Persian public URL (canonical host paths).
   const toFa = englishPathToPersian(pathname);
   if (toFa && toFa !== pathname) {
     const url = request.nextUrl.clone();
     url.pathname = toFa;
-    return NextResponse.redirect(url, 301);
+    return applyCrawlHeaders(NextResponse.redirect(url, 301), pathname);
   }
 
   // Persian public → English App Router rewrite
@@ -233,7 +251,10 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return applySecurityHeaders(await updateSession(request), requestIdFrom(request));
+  return applyCrawlHeaders(
+    applySecurityHeaders(await updateSession(request), requestIdFrom(request)),
+    pathname,
+  );
 }
 
 export const config = {

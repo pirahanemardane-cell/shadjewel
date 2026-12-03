@@ -1,6 +1,12 @@
 import type { MetadataRoute } from "next";
-import { createServiceClient } from "@/lib/supabase/service";
-import { isSiteIndexable, SITE_URL } from "@/lib/seo/indexing";
+import { createServiceClient, hasServiceRoleKey } from "@/lib/supabase/service";
+import {
+  indexableCategories,
+  indexableSlug,
+  SITEMAP_STATIC_PATHS,
+  type SitemapCategory,
+} from "@/lib/seo/crawl-policy";
+import { absolutePublicUrl, isSiteIndexable } from "@/lib/seo/indexing";
 import {
   blogPath,
   brandPath,
@@ -9,124 +15,243 @@ import {
   STOREFRONT_PATHS,
 } from "@/lib/seo/storefront-paths";
 
+export const revalidate = 3600;
+
+type Entry = MetadataRoute.Sitemap[number];
+
+function staticEntry(path: string, now: Date): Entry {
+  const home = path === "/";
+  const products = path === STOREFRONT_PATHS.products;
+  return {
+    url: absolutePublicUrl(path),
+    lastModified: now,
+    changeFrequency: home ? "daily" : "weekly",
+    priority: home ? 1 : products ? 0.9 : 0.6,
+  };
+}
+
+function isMissingColumn(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false;
+  const msg = String(error.message || "");
+  return error.code === "42703" || msg.includes("42703") || msg.includes("does not exist");
+}
+
 /**
- * زیرساخت sitemap آماده است.
- * تا noindex: خروجی خالی (ایندکس نمی‌شود).
- * بعد از ALLOW_INDEX=true: صفحات استاتیک + محصولات + دسته‌ها + برندها + بلاگ.
+ * Public indexable URLs on the canonical host.
+ * Empty until NEXT_PUBLIC_ALLOW_INDEX=true.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
- if (!isSiteIndexable()) {
- return [];
- }
+  if (!isSiteIndexable()) return [];
 
- const now = new Date();
- const staticPaths = [
- "",
- STOREFRONT_PATHS.products,
- STOREFRONT_PATHS.categories,
- STOREFRONT_PATHS.brands,
- STOREFRONT_PATHS.blog,
- STOREFRONT_PATHS.about,
- STOREFRONT_PATHS.contact,
- STOREFRONT_PATHS.faq,
- STOREFRONT_PATHS.shipping,
- STOREFRONT_PATHS.returns,
- STOREFRONT_PATHS.privacy,
- STOREFRONT_PATHS.terms,
- STOREFRONT_PATHS.sizeGuide,
- STOREFRONT_PATHS.search,
- STOREFRONT_PATHS.track,
- STOREFRONT_PATHS.warranty,
- ];
+  const now = new Date();
+  const seen = new Set<string>();
+  const entries: MetadataRoute.Sitemap = [];
 
- const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
- url: `${SITE_URL}${path}`,
- lastModified: now,
- changeFrequency: path === "" ? "daily" : "weekly",
- priority: path === "" ? 1 : path === STOREFRONT_PATHS.products ? 0.9 : 0.6,
- }));
+  const push = (entry: Entry) => {
+    if (!entry.url || seen.has(entry.url)) return;
+    seen.add(entry.url);
+    entries.push(entry);
+  };
 
- try {
- const supabase = createServiceClient();
+  for (const path of SITEMAP_STATIC_PATHS) push(staticEntry(path, now));
 
- const { data: products } = await supabase
- .from("products")
- .select("slug, updated_at")
- .eq("status", "published")
- .not("slug", "is", null)
- .limit(5000);
+  if (!hasServiceRoleKey()) return entries;
 
- for (const p of products ?? []) {
- const slug = (p as { slug?: string }).slug;
- if (!slug) continue;
- entries.push({
- url: `${SITE_URL}${productPath(slug)}`,
- lastModified: (p as { updated_at?: string }).updated_at
- ? new Date(String((p as { updated_at: string }).updated_at))
- : now,
- changeFrequency: "weekly",
- priority: 0.8,
- });
- }
+  try {
+    const supabase = createServiceClient();
+    const products = await loadProducts(supabase);
+    const productCategoryIds: string[] = [];
 
- const { data: categories } = await supabase
- .from("categories")
- .select("slug, updated_at")
- .eq("is_active", true)
- .limit(500);
+    for (const p of products) {
+      const slug = indexableSlug(p.slug, p.robots_index);
+      if (!slug) continue;
+      if (p.category_id) productCategoryIds.push(p.category_id);
+      push({
+        url: absolutePublicUrl(productPath(slug)),
+        lastModified: p.updated_at ? new Date(p.updated_at) : now,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      });
+    }
 
- for (const c of categories ?? []) {
- const slug = (c as { slug?: string }).slug;
- if (!slug) continue;
- entries.push({
- url: `${SITE_URL}${categoryPath(slug)}`,
- lastModified: now,
- changeFrequency: "weekly",
- priority: 0.7,
- });
- }
+    const categories = await loadCategories(supabase);
+    for (const c of indexableCategories(categories, productCategoryIds)) {
+      const slug = c.slug?.trim();
+      if (!slug) continue;
+      push({
+        url: absolutePublicUrl(categoryPath(slug)),
+        lastModified: c.updated_at ? new Date(c.updated_at) : now,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
 
- const { data: brands } = await supabase
- .from("brands")
- .select("slug, updated_at")
- .eq("is_active", true)
- .limit(500);
+    for (const b of await loadBrands(supabase)) {
+      const slug = indexableSlug(b.slug, b.robots_index);
+      if (!slug) continue;
+      push({
+        url: absolutePublicUrl(brandPath(slug)),
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
 
- for (const b of brands ?? []) {
- const slug = (b as { slug?: string }).slug;
- if (!slug) continue;
- entries.push({
- url: `${SITE_URL}${brandPath(slug)}`,
- lastModified: now,
- changeFrequency: "weekly",
- priority: 0.7,
- });
- }
+    for (const post of await loadPosts(supabase)) {
+      const slug = indexableSlug(post.slug, post.robots_index);
+      if (!slug) continue;
+      push({
+        url: absolutePublicUrl(blogPath(slug)),
+        lastModified: post.updated_at ? new Date(post.updated_at) : now,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      });
+    }
+  } catch (e) {
+    console.error("[sitemap]", e);
+  }
 
- try {
- const { data: posts } = await supabase
- .from("blog_posts")
- .select("slug, updated_at, published_at")
- .eq("status", "published")
- .limit(1000);
- for (const post of posts ?? []) {
- const slug = (post as { slug?: string }).slug;
- if (!slug) continue;
- entries.push({
- url: `${SITE_URL}${blogPath(slug)}`,
- lastModified: (post as { updated_at?: string }).updated_at
- ? new Date(String((post as { updated_at: string }).updated_at))
- : now,
- changeFrequency: "monthly",
- priority: 0.5,
- });
- }
- } catch {
- // جدول بلاگ ممکن است نباشد
- }
- } catch (e) {
- console.error("[sitemap]", e);
- }
+  return entries;
+}
 
- return entries;
+type ProductRow = {
+  slug: string | null;
+  updated_at: string | null;
+  category_id: string | null;
+  robots_index?: boolean | null;
+};
+
+type CategoryRow = SitemapCategory & { updated_at?: string | null };
+
+type BrandRow = { slug: string | null; robots_index?: boolean | null };
+
+type PostRow = {
+  slug: string | null;
+  updated_at: string | null;
+  robots_index?: boolean | null;
+};
+
+const PAGE = 1000;
+
+async function loadProducts(supabase: ReturnType<typeof createServiceClient>): Promise<ProductRow[]> {
+  const full = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("products")
+      .select("slug, updated_at, category_id, robots_index")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .range(from, to);
+    return res;
+  });
+  if (full.ok) return full.rows as ProductRow[];
+  if (!isMissingColumn(full.error)) throw full.error;
+
+  const slim = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("products")
+      .select("slug, updated_at, category_id")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .range(from, to);
+    return res;
+  });
+  if (!slim.ok) throw slim.error;
+  return slim.rows as ProductRow[];
+}
+
+async function loadCategories(
+  supabase: ReturnType<typeof createServiceClient>,
+): Promise<CategoryRow[]> {
+  const full = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("categories")
+      .select("id, parent_id, slug, updated_at, is_active, robots_index")
+      .eq("is_active", true)
+      .range(from, to);
+    return res;
+  });
+  if (full.ok) return full.rows as CategoryRow[];
+  if (!isMissingColumn(full.error)) throw full.error;
+
+  const slim = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("categories")
+      .select("id, parent_id, slug, is_active")
+      .eq("is_active", true)
+      .range(from, to);
+    return res;
+  });
+  if (!slim.ok) throw slim.error;
+  return slim.rows as CategoryRow[];
+}
+
+async function loadBrands(supabase: ReturnType<typeof createServiceClient>): Promise<BrandRow[]> {
+  const full = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("brands")
+      .select("slug, robots_index")
+      .eq("is_active", true)
+      .range(from, to);
+    return res;
+  });
+  if (full.ok) return full.rows as BrandRow[];
+  if (!isMissingColumn(full.error)) throw full.error;
+
+  const slim = await pageAll(async (from, to) => {
+    const res = await supabase
+      .from("brands")
+      .select("slug")
+      .eq("is_active", true)
+      .range(from, to);
+    return res;
+  });
+  if (!slim.ok) throw slim.error;
+  return slim.rows as BrandRow[];
+}
+
+async function loadPosts(supabase: ReturnType<typeof createServiceClient>): Promise<PostRow[]> {
+  try {
+    const full = await pageAll(async (from, to) => {
+      const res = await supabase
+        .from("blog_posts")
+        .select("slug, updated_at, robots_index")
+        .eq("status", "published")
+        .range(from, to);
+      return res;
+    });
+    if (full.ok) return full.rows as PostRow[];
+    if (!isMissingColumn(full.error)) return [];
+    const slim = await pageAll(async (from, to) => {
+      const res = await supabase
+        .from("blog_posts")
+        .select("slug, updated_at")
+        .eq("status", "published")
+        .range(from, to);
+      return res;
+    });
+    if (!slim.ok) return [];
+    return slim.rows as PostRow[];
+  } catch {
+    return [];
+  }
+}
+
+async function pageAll(
+  run: (
+    from: number,
+    to: number,
+  ) => Promise<{ data: unknown[] | null; error: { message?: string; code?: string } | null }>,
+): Promise<
+  | { ok: true; rows: unknown[] }
+  | { ok: false; error: { message?: string; code?: string } | null }
+> {
+  const rows: unknown[] = [];
+  for (let from = 0; from < 20000; from += PAGE) {
+    const { data, error } = await run(from, from + PAGE - 1);
+    if (error) return { ok: false, error };
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+  return { ok: true, rows };
 }

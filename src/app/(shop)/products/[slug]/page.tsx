@@ -26,7 +26,8 @@ import { normalizeProductSlug } from "@/lib/product-slug";
 import { JsonLd } from "@/components/seo/json-ld";
 import { productSchema, breadcrumbSchema } from "@/lib/seo/schema";
 import { applySeoTemplate } from "@/lib/seo/template";
-import { isSiteIndexable, SITE_URL } from "@/lib/seo/indexing";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
+import { productPath } from "@/lib/seo/storefront-paths";
 
 export const revalidate = 60;
 
@@ -68,17 +69,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  applySeoTemplate(p.meta_description, tplCtx) ||
  p.short_description ||
  undefined;
- const allow = isSiteIndexable();
  const canonical =
- p.canonical_url || `${SITE_URL}/محصولات/${p.slug}`;
+ p.canonical_url || absolutePublicUrl(productPath(p.slug));
  return {
  title,
  description,
  alternates: { canonical },
- robots: {
- index: allow && p.robots_index !== false,
- follow: allow && p.robots_follow !== false,
- },
+ robots: indexRobots(p.robots_index !== false, p.robots_follow !== false),
  openGraph: {
  title: p.og_title || title,
  description: p.og_description || description,

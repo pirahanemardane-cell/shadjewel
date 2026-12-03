@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
+import { STOREFRONT_PATHS } from "@/lib/seo/storefront-paths";
 import Link from "next/link";
 import { BrandService } from "@/services/brand.service";
 import { CatalogRealtimeRefresh } from "@/components/shop/catalog-realtime-refresh";
@@ -9,6 +11,8 @@ export const revalidate = 60;
 export const metadata: Metadata = {
  title: "برندها",
  description: "همه برندهای فروشگاه تخصصی اکسسوری دست ساز",
+ alternates: { canonical: absolutePublicUrl(STOREFRONT_PATHS.brands) },
+ robots: indexRobots(),
 };
 
 export default async function BrandsIndexPage() {

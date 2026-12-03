@@ -8,6 +8,7 @@ import {
 } from "@/lib/search/normalize";
 import { EmptyBlock } from "@/components/ui/ui-state-blocks";
 import { TrackSearch } from "@/components/analytics/track-search";
+import { privateRobots } from "@/lib/seo/indexing";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
  const sp = await searchParams;
  const q = normalizeSearchQuery(sp.q || "");
- return { title: q ? `نتایج جستجو: ${q}` : "جستجو" };
+ return {
+ title: q ? `نتایج جستجو: ${q}` : "جستجو",
+ robots: privateRobots(),
+ };
 }
 
 function minPrice(

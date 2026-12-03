@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
 import { Suspense } from "react";
 import { HeroHeadline } from "@/components/home/hero-headline";
 import { HomeBelowFold } from "@/components/home/home-below-fold";
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
   title: "اکسسوری شاد | فروشگاه تخصصی اکسسوری دست ساز",
   description:
     "خرید گردنبند، گوشواره، انگشتر، دستبند و ست‌های اکسسوری دست ساز از فروشگاه تخصصی اکسسوری دست ساز",
+  alternates: { canonical: absolutePublicUrl("/") },
+  robots: indexRobots(),
 };
 
 const HERO_SLIDES = [
