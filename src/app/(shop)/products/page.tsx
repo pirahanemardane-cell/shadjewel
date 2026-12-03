@@ -17,6 +17,8 @@ import {
 import { toPersianDigits } from "@/lib/numbers";
 import { Suspense } from "react";
 import { metadataFromSeoPage } from "@/lib/seo/page-settings";
+import { absolutePublicUrl } from "@/lib/seo/indexing";
+import { STOREFRONT_PATHS } from "@/lib/seo/storefront-paths";
 
 export const revalidate = 60;
 
@@ -25,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
  return metadataFromSeoPage("shop_plp", {
  title: "محصولات",
  description: "لیست محصولات فروشگاه تخصصی اکسسوری دست ساز",
+ canonical: absolutePublicUrl(STOREFRONT_PATHS.products),
  });
 }
 

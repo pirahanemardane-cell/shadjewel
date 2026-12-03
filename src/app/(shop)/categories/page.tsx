@@ -5,13 +5,15 @@ import { JEWELRY_CATEGORIES } from "@/lib/jewelry-categories";
 import { CategorySvgIcon } from "@/components/home/category-icons";
 import { EmptyBlock } from "@/components/ui/ui-state-blocks";
 import { STOREFRONT_PATHS } from "@/lib/seo/storefront-paths";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "دسته‌ها",
   description: "دسته‌بندی‌های فروشگاه تخصصی اکسسوری دست ساز",
-  alternates: { canonical: STOREFRONT_PATHS.categories },
+  alternates: { canonical: absolutePublicUrl(STOREFRONT_PATHS.categories) },
+  robots: indexRobots(),
 };
 
 export default async function CategoriesIndexPage() {

@@ -6,7 +6,7 @@ import { AppToaster } from "@/components/ui/app-toaster";
 import { DeferredRealtime } from "@/components/providers/deferred-realtime";
 import { JsonLd } from "@/components/seo/json-ld";
 import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
-import { isSiteIndexable } from "@/lib/seo/indexing";
+import { indexRobots } from "@/lib/seo/indexing";
 import { WebVitalsReporter } from "@/components/performance/web-vitals-reporter";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://shadjewel.ir";
@@ -66,24 +66,7 @@ export const metadata: Metadata = {
  "فروشگاه تخصصی اکسسوری دست ساز — گردنبند، اسپرت، دستبند، ست و اکسسوری",
  images: ["/og-image.webp"],
  },
- robots: isSiteIndexable()
- ? {
- index: true,
- follow: true,
- googleBot: {
- index: true,
- follow: true,
- },
- }
- : {
- index: false,
- follow: false,
- googleBot: {
- index: false,
- follow: false,
- noimageindex: true,
- },
- },
+ robots: indexRobots(),
 };
 
 export default function RootLayout({

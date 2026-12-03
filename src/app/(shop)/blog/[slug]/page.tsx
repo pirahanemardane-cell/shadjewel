@@ -10,6 +10,8 @@ import { formatJalaliDate, formatJalaliDateTime } from "@/lib/dates/jalali";
 import { JsonLd } from "@/components/seo/json-ld";
 import { articleSchema, breadcrumbSchema } from "@/lib/seo/schema";
 import { applySeoTemplate } from "@/lib/seo/template";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
+import { blogPath } from "@/lib/seo/storefront-paths";
 
 export const revalidate = 60;
 
@@ -40,11 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  return {
  title,
  description,
- alternates: p.canonical_url ? { canonical: p.canonical_url } : undefined,
- robots: {
- index: p.robots_index !== false,
- follow: p.robots_follow !== false,
+ alternates: {
+ canonical: p.canonical_url || absolutePublicUrl(blogPath(slug)),
  },
+ robots: indexRobots(p.robots_index !== false, p.robots_follow !== false),
  openGraph: {
  title: p.og_title || title,
  description: p.og_description || description,

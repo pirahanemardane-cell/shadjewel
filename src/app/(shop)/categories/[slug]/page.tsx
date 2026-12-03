@@ -20,6 +20,8 @@ import { toPersianDigits } from "@/lib/numbers";
 import { JsonLd } from "@/components/seo/json-ld";
 import { collectionPageSchema, breadcrumbSchema } from "@/lib/seo/schema";
 import { applySeoTemplate } from "@/lib/seo/template";
+import { absolutePublicUrl, indexRobots } from "@/lib/seo/indexing";
+import { categoryPath } from "@/lib/seo/storefront-paths";
 
 export const revalidate = 60;
 
@@ -55,6 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  meta_title?: string | null;
  meta_description?: string | null;
  robots_index?: boolean | null;
+ robots_follow?: boolean | null;
  };
  const title = applySeoTemplate(d.meta_title, { name: d.name }) || d.name;
  const description =
@@ -67,7 +70,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  return {
  title,
  description,
- robots: d.robots_index === false ? { index: false, follow: true } : undefined,
+ alternates: { canonical: absolutePublicUrl(categoryPath(slug)) },
+ robots: indexRobots(d.robots_index !== false, d.robots_follow !== false),
  };
 }
 
