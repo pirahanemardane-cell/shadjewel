@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+ cloneElement,
+ isValidElement,
+ useCallback,
+ useMemo,
+ useState,
+ type ReactElement,
+ type ReactNode,
+} from "react";
 import {
  ProductGallery,
  type GalleryImage,
@@ -12,6 +20,12 @@ import {
 
 function colorNorm(c: string | null | undefined) {
  return (c || "").trim().replace(/^#/, "").toLowerCase();
+}
+
+/** Same React node cannot mount twice; desktop and mobile slots each need a copy. */
+function slotCopy(node: ReactNode) {
+ if (!isValidElement(node)) return node;
+ return cloneElement(node as ReactElement);
 }
 
 type Props = {
@@ -87,7 +101,7 @@ export function ProductPdpGalleryAndBuy({
  />
  <div className="mt-4 hidden lg:block space-y-6">
  <div className="mt-6 md:mt-5">{childrenBelowGallery}</div>
- {childrenSpecs}
+ {slotCopy(childrenSpecs)}
  </div>
  </div>
 
@@ -114,7 +128,7 @@ export function ProductPdpGalleryAndBuy({
  </div>
 
  {childrenSpecs ? (
- <div className="max-lg:order-5 space-y-6 lg:hidden">{childrenSpecs}</div>
+ <div className="max-lg:order-5 space-y-6 lg:hidden">{slotCopy(childrenSpecs)}</div>
  ) : null}
  <div className="max-lg:order-6 mt-6 lg:hidden"><div className="mt-6 md:mt-5">{childrenBelowGallery}</div></div>
  <div className="max-lg:order-7">{childrenAfterBuy}</div>

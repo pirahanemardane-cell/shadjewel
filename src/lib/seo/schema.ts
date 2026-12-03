@@ -57,6 +57,47 @@ export function breadcrumbSchema(items: BreadcrumbItem[]) {
  };
 }
 
+export type ProductSchemaSpecRow = {
+ label: string;
+ value: string;
+ kind?: string;
+ weightGrams?: number;
+};
+
+type SpecJsonLd = {
+ additionalProperty?: { "@type": "PropertyValue"; name: string; value: string }[];
+ color?: string;
+ material?: string;
+ weight?: { "@type": "QuantitativeValue"; value: number; unitText: "گرم" };
+};
+
+function specRowJsonLd(rows?: ProductSchemaSpecRow[]): SpecJsonLd {
+ const filled = (rows ?? []).filter((row) => row.label.trim() && row.value.trim());
+ if (!filled.length) return {};
+ const color = filled.find((row) => row.kind === "color")?.value;
+ const materials = filled.filter((row) => row.kind === "material").map((row) => row.value);
+ const weight = filled.find(
+ (row) => row.kind === "weight" && typeof row.weightGrams === "number" && row.weightGrams > 0,
+ );
+ return {
+ additionalProperty: filled.map((row) => ({
+ "@type": "PropertyValue" as const,
+ name: row.label,
+ value: row.value,
+ })),
+ color,
+ material: materials.length ? materials.join("، ") : undefined,
+ weight:
+ weight && typeof weight.weightGrams === "number"
+ ? {
+ "@type": "QuantitativeValue" as const,
+ value: weight.weightGrams,
+ unitText: "گرم" as const,
+ }
+ : undefined,
+ };
+}
+
 export function productSchema(input: {
  name: string;
  slug: string;
@@ -68,6 +109,7 @@ export function productSchema(input: {
  currency?: string;
  availability?: "InStock" | "OutOfStock" | "PreOrder";
  categoryName?: string | null;
+ specRows?: ProductSchemaSpecRow[];
 }) {
  const url = `${SITE}${productPath(input.slug)}`;
  const offers =
@@ -95,6 +137,7 @@ export function productSchema(input: {
  category: input.categoryName || undefined,
  url,
  offers,
+ ...specRowJsonLd(input.specRows),
  };
 }
 

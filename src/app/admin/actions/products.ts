@@ -260,7 +260,16 @@ export type AdminVariantInput = {
  stock_quantity?: number;
  is_active?: boolean;
  image_url?: string | null;
+ /** Grams. Null clears a stored weight. Omit to leave the existing value untouched. */
+ weight_grams?: number | null;
 };
+
+function normalizeWeightGrams(value: unknown): number | null {
+ if (value == null || value === "") return null;
+ const n = typeof value === "number" ? value : Number(String(value).replace(/,/g, ""));
+ if (!Number.isFinite(n) || n <= 0) return null;
+ return n;
+}
 
 
 async function revalidateProductPaths(
@@ -400,6 +409,7 @@ export async function adminCreateProductAction(input: CreateProductInput) {
  size: (vv.size || "").trim() || null,
  color_name: (vv.color_name || "").trim() || null,
  color_hex: (vv.color_hex || "").trim() || null,
+ weight_grams: normalizeWeightGrams(vv.weight_grams),
  price: vp,
  original_price:
  vv.original_price != null && Number.isFinite(Number(vv.original_price))
@@ -468,7 +478,7 @@ export async function adminGetProductAction(id: string) {
  id, name, slug, category_id, brand_id,
  short_description, description, status,
  is_featured, is_new, is_bestseller,
- product_variants ( id, sku, price, original_price, stock_quantity, size, color_name, color_hex, is_active ),
+ product_variants ( id, sku, price, original_price, stock_quantity, size, color_name, color_hex, is_active, weight_grams ),
  product_images ( id, url, alt_text, is_primary, sort_order, variant_id ),
  product_tag_map ( tag_id )
  `,
@@ -962,6 +972,8 @@ export async function adminSyncProductVariantsAction(
  color_name: (v.color_name || "").trim() || null,
  color_hex: (v.color_hex || "").trim() || null,
  sku: (v.sku || "").trim() || null,
+ weight_grams:
+ v.weight_grams === undefined ? undefined : normalizeWeightGrams(v.weight_grams),
  price,
  original_price: rawOriginal,
  stock_quantity: Math.max(0, Number(v.stock_quantity ?? 0) || 0),
@@ -1029,7 +1041,18 @@ export async function adminSyncProductVariantsAction(
  }[] = [];
 
  for (const v of cleaned) {
- const row = {
+ const row: {
+ product_id: string;
+ size: string | null;
+ color_name: string | null;
+ color_hex: string | null;
+ sku: string | null;
+ price: number;
+ original_price: number | null;
+ stock_quantity: number;
+ is_active: boolean;
+ weight_grams?: number | null;
+ } = {
  product_id: productId,
  size: v.size,
  color_name: v.color_name,
@@ -1040,6 +1063,7 @@ export async function adminSyncProductVariantsAction(
  stock_quantity: v.stock_quantity,
  is_active: v.is_active,
  };
+ if (v.weight_grams !== undefined) row.weight_grams = v.weight_grams;
 
  // 1) با id
  let targetId = v.id;
