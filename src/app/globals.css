@@ -452,6 +452,29 @@ iframe {
  height: auto;
 }
 
+/*
+ Product cards share one square frame. This rule is unlayered on purpose:
+ the img { height: auto } rule above would otherwise beat Tailwind heights,
+ and object-fit: cover in a non-square frame crops earrings past the box.
+*/
+.product-card-media {
+ position: relative;
+ width: 100%;
+ aspect-ratio: 1 / 1;
+ overflow: hidden;
+}
+.product-card-media > img,
+.product-card-media img {
+ position: absolute !important;
+ inset: 0 !important;
+ width: 100% !important;
+ height: 100% !important;
+ max-width: 100% !important;
+ max-height: 100% !important;
+ object-fit: contain !important;
+ object-position: center !important;
+}
+
 svg {
  max-width: 100%;
 }

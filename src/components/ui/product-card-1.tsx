@@ -259,7 +259,7 @@ export function ProductCard1({
  )}
  >
  {/* Image */}
- <div className="m-0 p-0 relative aspect-square w-full overflow-hidden bg-muted">
+ <div className="product-card-media m-0 p-0 relative aspect-square w-full overflow-hidden bg-muted">
 
  {/* Like + Compare — left column only */}
  <div className="pointer-events-auto absolute top-2 left-2 z-30 flex w-9 flex-col items-center gap-1.5 sm:top-3 sm:left-3 sm:w-10 sm:gap-2">
@@ -409,7 +409,7 @@ if (res.ok === false && res.error === "login_required") {
  fill
  sizes={imageSizes}
  quality={65}
- className="z-0 absolute inset-0 h-full w-full object-cover object-center"
+ className="z-0 absolute inset-0 h-full w-full object-contain object-center"
  />
  ) : (
  <div className="text-muted-foreground flex h-full w-full items-center justify-center px-4 text-center text-sm">
